@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <title>PhotoRobot Web</title>
   <style>
     :root {
@@ -28,23 +30,17 @@
       color: var(--text-main);
     }
 
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
+    body { display: flex; justify-content: center; align-items: center; }
 
     .shell {
       width: 100%;
-      max-width: 1200px;
-      height: 90vh;
+      max-width: 1280px;
+      height: 94vh;
       padding: 12px 16px;
       background: linear-gradient(135deg, rgba(0, 245, 255, 0.05), rgba(255, 0, 200, 0.05));
       border-radius: 18px;
       border: 1px solid rgba(0, 245, 255, 0.35);
-      box-shadow:
-        0 0 30px rgba(0, 245, 255, 0.25),
-        0 0 80px rgba(255, 0, 200, 0.15);
+      box-shadow: 0 0 30px rgba(0, 245, 255, 0.25), 0 0 80px rgba(255, 0, 200, 0.15);
       position: relative;
       overflow: hidden;
     }
@@ -61,20 +57,17 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       padding-bottom: 8px;
       border-bottom: 1px solid rgba(0, 245, 255, 0.25);
       margin-bottom: 8px;
     }
 
-    header .title {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
+    header .title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 
     header h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent);
@@ -90,26 +83,22 @@
 
     header .badge {
       font-size: 10px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       border: 1px solid rgba(255, 0, 200, 0.5);
       color: var(--accent-2);
       background: radial-gradient(circle at 0 0, rgba(255, 0, 200, 0.25), transparent 60%);
+      white-space: nowrap;
     }
 
-    .container {
-      flex: 1;
-      display: flex;
-      gap: 16px;
-      min-height: 0;
-    }
+    .container { flex: 1; display: flex; gap: 16px; min-height: 0; }
 
     .left {
-      flex: 0 0 360px;
-      max-width: 360px;
+      flex: 0 0 370px;
+      max-width: 370px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      min-height: 0;
     }
 
     .right {
@@ -117,7 +106,6 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
     }
 
     .panel {
@@ -127,16 +115,20 @@
       border-radius: 12px;
       border: 1px solid rgba(0, 245, 255, 0.3);
       box-shadow: 0 0 18px rgba(0, 245, 255, 0.18);
-      padding: 8px 10px;
+      padding: 10px 12px;
       position: relative;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
 
     .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .panel-header h2 {
@@ -147,41 +139,168 @@
       color: var(--accent);
     }
 
-    .panel-header span {
+    .panel-header span { font-size: 11px; color: var(--text-muted); }
+
+    .gender-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-panel-alt);
+    }
+
+    .gender-group strong {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .gender-group label {
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .gender-group input[type=radio] { accent-color: var(--accent); }
+
+    .source-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-panel-alt);
+    }
+
+    .source-group strong {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .source-group select {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 6px;
+      font-size: 12px;
+      border-radius: 5px;
+      border: 1px solid var(--border-soft);
+      background: #040718;
+      color: var(--text-main);
+    }
+
+    .source-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .lock-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       font-size: 11px;
       color: var(--text-muted);
+      padding: 0 2px 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .lock-row input[type=checkbox] { accent-color: var(--accent); }
+
+
+    .categories-scroll {
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex: 1;
+      min-height: 0;
+      padding-right: 5px;
+      margin-right: -3px;
+      scrollbar-gutter: stable;
+    }
+
+    .categories-scroll::-webkit-scrollbar { width: 6px; }
+    .categories-scroll::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
     }
 
     .category {
       border-radius: 10px;
       border: 1px solid var(--border-soft);
-      padding: 6px 7px;
-      margin-bottom: 6px;
+      padding: 5px 7px;
+      margin-bottom: 5px;
       background: radial-gradient(circle at 0 0, rgba(0, 245, 255, 0.12), transparent 60%),
                   var(--bg-panel-alt);
     }
 
+    .cat-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
     .category h3 {
-      margin: 0 0 4px 0;
+      margin: 0;
       font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--accent);
     }
 
+    .cat-count { font-size: 10px; color: var(--text-muted); white-space: nowrap; margin-left: auto; }
+
+    button.gear {
+      width: 22px;
+      height: 20px;
+      font-size: 12px;
+      opacity: 0.65;
+      margin-left: 6px;
+    }
+
+    button.gear:hover { opacity: 1; }
+
+    .fine { display: none; margin-top: 3px; border-top: 1px dashed rgba(0, 245, 255, 0.14); padding-top: 3px; }
+    .category.fine-open .fine { display: block; }
+
+    .source-group[hidden] { display: none; }
+
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .controls-row:last-child { margin-bottom: 0; }
+
     label.small {
       font-size: 11px;
       color: var(--text-muted);
+      flex: 0 0 34px;
     }
 
     input[type=number] {
-      width: 62px;
-      padding: 2px 4px;
-      font-size: 11px;
+      width: 68px;
+      padding: 3px 5px;
+      font-size: 12px;
       border-radius: 4px;
       border: 1px solid var(--border-soft);
       background: #040718;
       color: var(--text-main);
+      font-variant-numeric: tabular-nums;
     }
 
     input[type=number]:focus {
@@ -192,6 +311,7 @@
 
     input[type=range] {
       flex: 1;
+      min-width: 0;
       -webkit-appearance: none;
       appearance: none;
       height: 4px;
@@ -203,8 +323,8 @@
     input[type=range]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: #0b0f24;
       border: 2px solid var(--accent);
@@ -212,46 +332,12 @@
     }
 
     input[type=range]::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: #0b0f24;
       border: 2px solid var(--accent);
       box-shadow: 0 0 10px rgba(0, 245, 255, 0.7);
-    }
-
-    .controls-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
-    }
-
-    .categories-scroll {
-      overflow-y: auto;
-      overflow-x: hidden;
-      max-height: calc(80vh - 160px);
-      padding-right: 4px;
-    }
-
-    .categories-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .categories-scroll::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, var(--accent), var(--accent-2));
-      border-radius: 999px;
-    }
-
-    .gender-group label {
-      font-size: 11px;
-      margin-right: 12px;
-      cursor: pointer;
-      color: var(--text-muted);
-    }
-
-    .gender-group input[type=radio] {
-      margin-right: 4px;
-      accent-color: var(--accent);
     }
 
     button {
@@ -260,20 +346,64 @@
       padding: 6px 14px;
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       cursor: pointer;
       color: #010308;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow:
-        0 0 10px rgba(0, 245, 255, 0.6),
-        0 0 20px rgba(255, 0, 200, 0.45);
+      box-shadow: 0 0 10px rgba(0, 245, 255, 0.6), 0 0 20px rgba(255, 0, 200, 0.45);
+      transition: transform 0.12s ease, filter 0.12s ease;
     }
 
-    .preview-panel {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+    button:hover { filter: brightness(1.12); }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: default; filter: none; }
+
+    button.ghost {
+      color: var(--text-main);
+      background: transparent;
+      border: 1px solid rgba(0, 245, 255, 0.45);
+      box-shadow: none;
+      padding: 5px 12px;
     }
+
+    button.icon {
+      width: 28px;
+      height: 23px;
+      padding: 0;
+      font-size: 15px;
+      line-height: 1;
+      letter-spacing: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(0, 245, 255, 0.2);
+    }
+
+    .actions button { flex: 1 1 auto; }
+
+    .file-hint {
+      margin-top: 6px;
+      font-size: 10px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      border-left: 2px solid rgba(255, 51, 102, 0.6);
+      padding-left: 6px;
+    }
+
+    .file-hint code {
+      color: var(--accent);
+      font-size: 10px;
+    }
+
+    .preview-panel { flex: 1; min-height: 0; }
 
     .preview-body {
       flex: 1;
@@ -281,22 +411,59 @@
       align-items: center;
       justify-content: center;
       min-height: 0;
+      position: relative;
     }
 
     canvas#faceCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      aspect-ratio: 8 / 9;
       border-radius: 16px;
       border: 1px solid rgba(0, 245, 255, 0.4);
-      box-shadow:
-        0 0 25px rgba(0, 245, 255, 0.3),
-        0 0 35px rgba(255, 0, 200, 0.25);
+      box-shadow: 0 0 25px rgba(0, 245, 255, 0.3), 0 0 35px rgba(255, 0, 200, 0.25);
       background: #222;
+      display: block;
     }
 
-    @media (max-width: 900px) {
-      .shell { height: 95vh; }
+    .status {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      min-height: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status .ok { color: #6df7c1; }
+    .status .err { color: var(--danger); }
+
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.8);
+    }
+
+    .loading.visible { opacity: 1; }
+
+    @media (max-width: 980px) {
+      .shell { height: 96vh; }
       .container { flex-direction: column; }
-      .left { max-width: 100%; }
-      .categories-scroll { max-height: 220px; }
+      .left { flex: 0 0 auto; max-width: 100%; max-height: 45%; }
+      .categories-scroll { max-height: none; }
+      .right { flex: 1 1 auto; }
     }
   </style>
 </head>
@@ -308,7 +475,7 @@
           <h1>PHOTO ROBOT для Баркаева v4000</h1>
           <span class="subtitle">Биктимеров и Рыкалин 952</span>
         </div>
-        <div class="badge">STATIC • CANVAS</div>
+        <div class="badge" id="sourceBadge">RESIDUAL • CANVAS</div>
       </header>
 
       <div class="container">
@@ -316,163 +483,36 @@
           <div class="panel">
             <div class="panel-header">
               <h2>Параметры</h2>
-              <span>Пол и элементы</span>
+              <span id="totalCount">—</span>
             </div>
 
-            <div class="category gender-group">
-              <h3>Пол</h3>
-              <label>
-                <input type="radio" name="gender" value="M" checked>
-                Мужчина
-              </label>
-              <label>
-                <input type="radio" name="gender" value="F">
-                Женщина
-              </label>
+            <div class="gender-group">
+              <strong>Пол</strong>
+              <label><input type="radio" name="gender" value="M" checked> Мужчина</label>
+              <label><input type="radio" name="gender" value="F"> Женщина</label>
             </div>
 
-            <div class="categories-scroll">
-              <!-- Категории; список совпадает с JS -->
-              <div class="category" data-cat="волосы">
-                <h3>волосы</h3>
-                <div class="controls-row">
-                  <label class="small">Индекс:</label>
-                  <input type="number" class="idx" min="0" step="1" value="1">
-                </div>
-                <div class="controls-row">
-                  <label class="small">X:</label>
-                  <input type="range" class="sx" min="-200" max="200" step="1" value="5">
-                  <input type="number" class="sx" min="-200" max="200" step="1" value="5">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Y:</label>
-                  <input type="range" class="sy" min="-200" max="200" step="1" value="-101">
-                  <input type="number" class="sy" min="-200" max="200" step="1" value="-101">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Scale:</label>
-                  <input type="range" class="scale" min="0.3" max="1.5" step="0.05" value="0.85">
-                  <input type="number" class="scale" min="0.3" max="1.5" step="0.05" value="0.85">
-                </div>
-              </div>
-
-              <div class="category" data-cat="брови">
-                <h3>брови</h3>
-                <div class="controls-row">
-                  <label class="small">Индекс:</label>
-                  <input type="number" class="idx" min="0" step="1" value="1">
-                </div>
-                <div class="controls-row">
-                  <label class="small">X:</label>
-                  <input type="range" class="sx" min="-200" max="200" step="1" value="0">
-                  <input type="number" class="sx" min="-200" max="200" step="1" value="0">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Y:</label>
-                  <input type="range" class="sy" min="-200" max="200" step="1" value="-63">
-                  <input type="number" class="sy" min="-200" max="200" step="1" value="-63">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Scale:</label>
-                  <input type="range" class="scale" min="0.3" max="1.5" step="0.05" value="0.6">
-                  <input type="number" class="scale" min="0.3" max="1.5" step="0.05" value="0.6">
-                </div>
-              </div>
-
-              <div class="category" data-cat="глаза">
-                <h3>глаза</h3>
-                <div class="controls-row">
-                  <label class="small">Индекс:</label>
-                  <input type="number" class="idx" min="0" step="1" value="1">
-                </div>
-                <div class="controls-row">
-                  <label class="small">X:</label>
-                  <input type="range" class="sx" min="-200" max="200" step="1" value="0">
-                  <input type="number" class="sx" min="-200" max="200" step="1" value="0">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Y:</label>
-                  <input type="range" class="sy" min="-200" max="200" step="1" value="-47">
-                  <input type="number" class="sy" min="-200" max="200" step="1" value="-47">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Scale:</label>
-                  <input type="range" class="scale" min="0.3" max="1.5" step="0.05" value="0.6">
-                  <input type="number" class="scale" min="0.3" max="1.5" step="0.05" value="0.6">
-                </div>
-              </div>
-
-              <div class="category" data-cat="нос">
-                <h3>нос</h3>
-                <div class="controls-row">
-                  <label class="small">Индекс:</label>
-                  <input type="number" class="idx" min="0" step="1" value="1">
-                </div>
-                <div class="controls-row">
-                  <label class="small">X:</label>
-                  <input type="range" class="sx" min="-200" max="200" step="1" value="-2">
-                  <input type="number" class="sx" min="-200" max="200" step="1" value="-2">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Y:</label>
-                  <input type="range" class="sy" min="-200" max="200" step="1" value="-32">
-                  <input type="number" class="sy" min="-200" max="200" step="1" value="-32">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Scale:</label>
-                  <input type="range" class="scale" min="0.3" max="1.5" step="0.05" value="0.3">
-                  <input type="number" class="scale" min="0.3" max="1.5" step="0.05" value="0.3">
-                </div>
-              </div>
-
-              <div class="category" data-cat="рот">
-                <h3>рот</h3>
-                <div class="controls-row">
-                  <label class="small">Индекс:</label>
-                  <input type="number" class="idx" min="0" step="1" value="1">
-                </div>
-                <div class="controls-row">
-                  <label class="small">X:</label>
-                  <input type="range" class="sx" min="-200" max="200" step="1" value="0">
-                  <input type="number" class="sx" min="-200" max="200" step="1" value="0">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Y:</label>
-                  <input type="range" class="sy" min="-200" max="200" step="1" value="15">
-                  <input type="number" class="sy" min="-200" max="200" step="1" value="15">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Scale:</label>
-                  <input type="range" class="scale" min="0.3" max="1.5" step="0.05" value="0.35">
-                  <input type="number" class="scale" min="0.3" max="1.5" step="0.05" value="0.35">
-                </div>
-              </div>
-
-              <div class="category" data-cat="подбородок">
-                <h3>подбородок</h3>
-                <div class="controls-row">
-                  <label class="small">Индекс:</label>
-                  <input type="number" class="idx" min="0" step="1" value="1">
-                </div>
-                <div class="controls-row">
-                  <label class="small">X:</label>
-                  <input type="range" class="sx" min="-200" max="200" step="1" value="2">
-                  <input type="number" class="sx" min="-200" max="200" step="1" value="2">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Y:</label>
-                  <input type="range" class="sy" min="-200" max="200" step="1" value="12">
-                  <input type="number" class="sy" min="-200" max="200" step="1" value="12">
-                </div>
-                <div class="controls-row">
-                  <label class="small">Scale:</label>
-                  <input type="range" class="scale" min="0.3" max="1.5" step="0.05" value="0.65">
-                  <input type="number" class="scale" min="0.3" max="1.5" step="0.05" value="0.65">
-                </div>
-              </div>
+            <div class="source-group" id="sourceGroup" hidden>
+              <strong>База</strong>
+              <select id="sourceSelect"></select>
             </div>
 
-            <button id="downloadBtn">Скачать PNG</button>
+            <label class="lock-row">
+              <input type="checkbox" id="lockToggle">
+              Единое лицо (все черты одного варианта)
+            </label>
+
+            <div class="categories-scroll" id="categories"></div>
+
+            <div class="actions">
+              <button id="randomFaceBtn" type="button">Случайное лицо</button>
+              <button id="resetBtn" class="ghost" type="button">Сброс</button>
+              <button id="downloadBtn" type="button">Скачать PNG</button>
+            </div>
+            <div class="file-hint" id="fileHint" hidden>
+              Открыто через <code>file://</code> — скачивание PNG заблокировано браузером.
+              Запустите <code>start.py</code>.
+            </div>
           </div>
         </div>
 
@@ -480,10 +520,15 @@
           <div class="panel preview-panel">
             <div class="panel-header">
               <h2>Превью</h2>
-              <span>Рендер на Canvas</span>
+              <span>Наложение multiply • без ИИ</span>
             </div>
             <div class="preview-body">
-              <canvas id="faceCanvas" width="400" height="400"></canvas>
+              <canvas id="faceCanvas" width="800" height="900"></canvas>
+              <div class="loading" id="loading">Загрузка…</div>
+            </div>
+            <div class="status">
+              <span id="statusLine">Инициализация…</span>
+              <span id="renderTime"></span>
             </div>
           </div>
         </div>
@@ -491,190 +536,8 @@
     </div>
   </div>
 
-<script>
-  const categories = ["волосы", "брови", "глаза", "нос", "рот", "подбородок"];
-
-const assetsBase = "assets/face_features";
-const maxVariants = {
-  "волосы": 10,
-  "брови": 10,
-  "глаза": 10,
-  "нос": 10,
-  "рот": 10,
-  "подбородок": 10
-};
-
-const folderMap = {
-  "M": {
-    "волосы": "ВОЛОСЫ(М)",
-    "брови": "БРОВИ(М)",
-    "глаза": "ГЛАЗА(М)",
-    "нос": "НОС(М)",
-    "рот": "РОТ(М)",
-    "подбородок": "ПОДБОРОДОК(М)"
-  },
-  "F": {
-    "волосы": "ВОЛОСЫ(Ж)",
-    "брови": "БРОВИ(Ж)",
-    "глаза": "ГЛАЗА(Ж)",
-    "нос": "НОС(Ж)",
-    "рот": "РОТ(Ж)",
-    "подбородок": "ПОДБОРОДОК(Ж)"
-  }
-};
-
-const imageCache = { "M": {}, "F": {} };
-
-const canvas = document.getElementById("faceCanvas");
-const ctx = canvas.getContext("2d");
-const canvasSize = { w: canvas.width, h: canvas.height };
-
-function getGender() {
-  return document.querySelector('input[name="gender"]:checked')?.value || "M";
-}
-
-function getControlsState() {
-  const controls = document.getElementById("controls");
-  const indices = {};
-  const params = {};
-
-  categories.forEach(cat => {
-    const block = controls.querySelector('.category[data-cat="' + cat + '"]');
-    if (!block) return;
-
-    const idxInput = block.querySelector("input.idx");
-    const sxInput = block.querySelectorAll("input.sx")[0];
-    const syInput = block.querySelectorAll("input.sy")[0];
-    const scInput = block.querySelectorAll("input.scale")[0];
-
-    indices[cat] = parseInt(idxInput.value) || 0;
-    params[cat] = {
-      sx: parseFloat(sxInput.value) || 0,
-      sy: parseFloat(syInput.value) || 0,
-      scale: parseFloat(scInput.value) || 1.0
-    };
-  });
-
-  return { gender: getGender(), indices, params };
-}
-
-function loadImage(gender, category, idx) {
-  const gCache = imageCache[gender];
-  if (!gCache[category]) gCache[category] = {};
-
-  if (gCache[category][idx]) {
-    return Promise.resolve(gCache[category][idx]);
-  }
-
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const folderName = folderMap[gender][category];
-    const folder = `${assetsBase}/${folderName}`;
-    img.src = `${folder}/${idx}.png`;
-
-    img.onload = () => {
-      gCache[category][idx] = img;
-      resolve(img);
-    };
-    img.onerror = () => {
-      console.error("Не удалось загрузить", img.src);
-      reject(new Error("Не удалось загрузить " + img.src));
-    };
-  });
-}
-
-function drawFace() {
-  const { gender, indices, params } = getControlsState();
-
-  ctx.clearRect(0, 0, canvasSize.w, canvasSize.h);
-  ctx.fillStyle = "#333";
-  ctx.fillRect(0, 0, canvasSize.w, canvasSize.h);
-
-  const centerX = canvasSize.w / 2;
-  const centerY = canvasSize.h / 2;
-  const baseScale = 0.5;
-
-  const layerOrder = ["волосы", "брови", "глаза", "нос", "рот", "подбородок"];
-
-  const promises = layerOrder.map(cat => {
-    const idx = Math.min(
-      Math.max(indices[cat] || 0, 0),
-      (maxVariants[cat] || 1) - 1
-    );
-    return loadImage(gender, cat, idx)
-      .then(img => ({ cat, img }))
-      .catch(() => null);
-  });
-
-  Promise.all(promises).then(results => {
-    results.forEach(item => {
-      if (!item) return;
-      const { cat, img } = item;
-      const p = params[cat] || { sx: 0, sy: 0, scale: 1.0 };
-      const scale = baseScale * p.scale;
-
-      const newW = canvasSize.w * scale;
-      const ratio = newW / img.width;
-      const newH = img.height * ratio;
-
-      const x = centerX - newW / 2 + p.sx;
-      const y = centerY - newH / 2 + p.sy;
-
-      ctx.drawImage(img, x, y, newW, newH);
-    });
-  });
-}
-
-let drawTimeout = null;
-function scheduleDraw(resetCache = false) {
-  if (drawTimeout) clearTimeout(drawTimeout);
-  if (resetCache) {
-    imageCache["M"] = {};
-    imageCache["F"] = {};
-  }
-  drawTimeout = setTimeout(drawFace, 80);
-}
-
-function bindControls() {
-  const controls = document.getElementById("controls");
-
-  controls.addEventListener("input", e => {
-    const t = e.target;
-    const block = t.closest(".category");
-    if (block) {
-      if (t.classList.contains("sx")) {
-        block.querySelectorAll("input.sx").forEach(el => { if (el !== t) el.value = t.value; });
-      } else if (t.classList.contains("sy")) {
-        block.querySelectorAll("input.sy").forEach(el => { if (el !== t) el.value = t.value; });
-      } else if (t.classList.contains("scale")) {
-        block.querySelectorAll("input.scale").forEach(el => { if (el !== t) el.value = t.value; });
-      }
-    }
-    scheduleDraw();
-  });
-
-  document.querySelectorAll('input[name="gender"]').forEach(r => {
-    r.addEventListener("change", () => {
-      scheduleDraw(true);
-    });
-  });
-
-  document.getElementById("downloadBtn").addEventListener("click", () => {
-    console.log("DOWNLOAD_CLICK");
-    const dataUrl = canvas.toDataURL("image/png");
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = "photorobot.png";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  });
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  bindControls();
-  drawFace();
-});
-</script>
+  <script src="assets/parts/manifest.js"></script>
+  <script src="assets/parts_celeba/manifest.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

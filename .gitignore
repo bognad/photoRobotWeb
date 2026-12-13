@@ -1,0 +1,7 @@
+datasets/celebamask_hq/api/
+datasets/celebamask_hq/*.parquet
+__pycache__/
+*.pyc
+.idea/
+.playwright-mcp/
+.venv/
