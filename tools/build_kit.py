@@ -170,6 +170,16 @@ def build_base(gender: str, data: dict[str, dict[int, tuple[int, int]]], sample:
     base += rng.normal(0.0, 1.5, (H, W)).astype(np.float32)
     base = np.clip(base, 0, 255)
 
+    # The median lower face carries dark jaw/neck shadows.  Replace it with a
+    # cheek-tone field so no grey smudge remains under the chin.
+    face_pixels = base[(yy > 360) & (yy < 540) & (base > 70)]
+    if face_pixels.size:
+        cheek = float(np.percentile(face_pixels, 55))
+        lower = cheek * (1.0 - 0.06 * np.clip((yy - 620.0) / 140.0, 0, 1))
+        weight = 0.90 * np.clip((yy - 600.0) / 80.0, 0, 1)
+        base = base * (1 - weight) + lower * weight
+        base = np.clip(base, 0, 255)
+
     # Skin silhouette = union of all non-hair patches + forehead.
     skin = np.zeros((H, W), np.float32)
     for key, cat_ru, _ in CATEGORIES:
@@ -189,7 +199,7 @@ def build_base(gender: str, data: dict[str, dict[int, tuple[int, int]]], sample:
     alpha = np.clip(np.maximum(skin, forehead), 0, 1)
     # Keep only the head/face; the neck and shoulders are not part of the
     # photorobot and leave a grey blob under the jaw.
-    face_oval = ellipse_mask(CX, CY + 20, 230, 290, feather=3)
+    face_oval = ellipse_mask(CX, CY + 10, 230, 285, feather=2)
     alpha = np.minimum(alpha, face_oval)
 
     rgba = np.dstack([base, alpha * 255.0]).astype(np.uint8)

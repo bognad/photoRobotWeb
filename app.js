@@ -14,6 +14,11 @@
   const sourceGroup = document.getElementById("sourceGroup");
   const sourceSelect = document.getElementById("sourceSelect");
   const fileHint = document.getElementById("fileHint");
+  const scene3d = document.getElementById("scene3d");
+  const head3d = document.getElementById("head3d");
+  const face3dCanvas = document.getElementById("face3dCanvas");
+  const face3dCtx = face3dCanvas.getContext("2d");
+  const view3dBtn = document.getElementById("view3dBtn");
 
   if (!DATA || !DATA.categories) {
     statusLine.textContent = "Не найден assets/parts/manifest.js — запустите tools/build_kit.py";
@@ -46,6 +51,9 @@
     offsets: {},    // key -> {x, y}
     scales: {},     // key -> number
     lock: false,    // keep all features from the same variant position
+    view3d: false,
+    rotX: 0,
+    rotY: 0,
   };
 
   // gender -> key -> [{ x, y, src, source }]
@@ -164,6 +172,35 @@
     };
   }
 
+  function render3dScene(layers, baseImg, fillImg) {
+    if (!state.view3d) return;
+    const c = face3dCtx;
+    c.clearRect(0, 0, W, H);
+    c.globalCompositeOperation = "source-over";
+    c.drawImage(baseImg, 0, 0, W, H);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+
+    for (const layer of layers) {
+      const t = layerTransform(layer.img, layer.item, layer.key);
+      if (fillImg) {
+        underCtx.clearRect(0, 0, W, H);
+        underCtx.globalCompositeOperation = "source-over";
+        underCtx.drawImage(layer.img, t.x, t.y, t.w, t.h);
+        underCtx.globalCompositeOperation = "source-in";
+        underCtx.drawImage(fillImg, 0, 0, W, H);
+        underCtx.globalCompositeOperation = "destination-out";
+        underCtx.drawImage(baseImg, 0, 0, W, H);
+        underCtx.globalCompositeOperation = "source-over";
+        c.globalCompositeOperation = "source-over";
+        c.drawImage(underCanvas, 0, 0);
+      }
+      c.globalCompositeOperation = "multiply";
+      c.drawImage(layer.img, t.x, t.y, t.w, t.h);
+    }
+    c.globalCompositeOperation = "source-over";
+  }
+
   async function render() {
     const token = ++renderToken;
     const gender = state.gender;
@@ -221,6 +258,7 @@
         ctx.drawImage(layer.img, t.x, t.y, t.w, t.h);
       }
       ctx.globalCompositeOperation = "source-over";
+      render3dScene(layers, baseImg, fillImg);
 
       const ms = Math.max(0, performance.now() - started);
       renderTimeEl.textContent = `${ms.toFixed(0)} мс`;
@@ -494,6 +532,54 @@
         setAllToPosition(position);
         scheduleRender();
       }
+    });
+
+    const applyRotation = () => {
+      head3d.style.transform = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg)`;
+      const back = head3d.querySelector(".head-back");
+      if (back) {
+        const amount = Math.min(1, (Math.abs(state.rotX) + Math.abs(state.rotY)) / 18);
+        back.style.opacity = (0.75 * amount).toFixed(2);
+      }
+    };
+    applyRotation();
+
+    view3dBtn.addEventListener("click", () => {
+      state.view3d = !state.view3d;
+      scene3d.hidden = !state.view3d;
+      canvas.hidden = state.view3d;
+      view3dBtn.textContent = state.view3d ? "2D" : "3D";
+      view3dBtn.title = state.view3d ? "Вернуться к плоскому виду" : "2.5D-просмотр";
+      scheduleRender();
+    });
+
+    let drag3d = null;
+    head3d.addEventListener("pointerdown", event => {
+      drag3d = {
+        x: event.clientX,
+        y: event.clientY,
+        rx: state.rotX,
+        ry: state.rotY,
+      };
+      head3d.setPointerCapture(event.pointerId);
+    });
+    head3d.addEventListener("pointermove", event => {
+      if (!drag3d) return;
+      state.rotY = Math.max(-28, Math.min(28, drag3d.ry + (event.clientX - drag3d.x) * 0.28));
+      state.rotX = Math.max(-14, Math.min(14, drag3d.rx - (event.clientY - drag3d.y) * 0.20));
+      applyRotation();
+    });
+    const endDrag = event => {
+      if (!drag3d) return;
+      drag3d = null;
+      try { head3d.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+    };
+    head3d.addEventListener("pointerup", endDrag);
+    head3d.addEventListener("pointercancel", endDrag);
+    head3d.addEventListener("dblclick", () => {
+      state.rotX = 0;
+      state.rotY = 0;
+      applyRotation();
     });
 
     document.getElementById("randomFaceBtn").addEventListener("click", randomFace);
