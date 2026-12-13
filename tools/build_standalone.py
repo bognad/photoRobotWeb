@@ -62,7 +62,7 @@ class Encoder:
         return url
 
 
-def embed_manifest(manifest: dict, encoder: Encoder) -> dict:
+def embed_manifest(manifest: dict, encoder: Encoder, limit: int = 0) -> dict:
     for gender in ("M", "F"):
         for category in manifest.get("categories", []):
             if category.get("key") == "chin":
@@ -72,8 +72,11 @@ def embed_manifest(manifest: dict, encoder: Encoder) -> dict:
                 continue
             base = group.get("base") or "assets/parts"
             directory = group.get("dir")
+            source_items = group.get("items", [])
+            if limit:
+                source_items = source_items[:limit]
             items = []
-            for item in group.get("items", []):
+            for item in source_items:
                 index, x, y = item[0], item[1], item[2]
                 path = os.path.join(ROOT, base, directory, f"{index}.png")
                 if not os.path.exists(path):
@@ -95,6 +98,9 @@ def embed_manifest(manifest: dict, encoder: Encoder) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build single-file photorobot.html")
     parser.add_argument("--quality", type=int, default=92, help="WebP quality (0-100)")
+    parser.add_argument("--limit", type=int, default=0,
+                        help="keep only first N variants per category (mobile build)")
+    parser.add_argument("--output", default="photorobot.html", help="output file name")
     args = parser.parse_args()
 
     kit = read_manifest(KIT_MANIFEST, "PHOTOROBOT_DATA")
@@ -105,10 +111,10 @@ def main() -> None:
     encoder = Encoder(args.quality)
     started = time.time()
     print("embedding kit ...")
-    kit = embed_manifest(kit, encoder)
+    kit = embed_manifest(kit, encoder, args.limit)
     if celeba:
         print("embedding CelebAMask-HQ ...")
-        celeba = embed_manifest(celeba, encoder)
+        celeba = embed_manifest(celeba, encoder, args.limit)
 
     print(f"embedded {encoder.count} images in {time.time() - started:.1f}s")
 
@@ -132,10 +138,11 @@ def main() -> None:
         raise SystemExit("script block not found in index.html")
     html = html.replace(old_scripts, "\n".join(payload))
 
-    with open(OUT, "w", encoding="utf-8") as fh:
+    out_path = os.path.join(ROOT, args.output)
+    with open(out_path, "w", encoding="utf-8") as fh:
         fh.write(html)
-    size_mb = os.path.getsize(OUT) / 1e6
-    print(f"written: {OUT} ({size_mb:.1f} MB)")
+    size_mb = os.path.getsize(out_path) / 1e6
+    print(f"written: {out_path} ({size_mb:.1f} MB)")
 
 
 if __name__ == "__main__":

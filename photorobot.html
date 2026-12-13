@@ -28,6 +28,7 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: radial-gradient(circle at top left, #141b3f 0, #050712 55%, #010308 100%);
       color: var(--text-main);
+      -webkit-text-size-adjust: 100%;
     }
 
     body { display: flex; justify-content: center; align-items: center; }
@@ -421,78 +422,10 @@
       height: auto;
       aspect-ratio: 8 / 9;
       border-radius: 16px;
-      border: 1px solid rgba(0, 245, 255, 0.4);
-      box-shadow: 0 0 25px rgba(0, 245, 255, 0.3), 0 0 35px rgba(255, 0, 200, 0.25);
-      background: #222;
+      border: 1px solid rgba(180, 180, 180, 0.55);
+      box-shadow: 0 0 25px rgba(160, 160, 160, 0.22);
+      background: #9a9a9a;
       display: block;
-    }
-
-    canvas#faceCanvas[hidden] { display: none; }
-
-    .scene3d {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      perspective: 1200px;
-      overflow: hidden;
-      cursor: grab;
-      user-select: none;
-      touch-action: none;
-    }
-
-    .scene3d[hidden] { display: none; }
-
-    .scene3d:active { cursor: grabbing; }
-
-    .head3d {
-      position: relative;
-      width: min(70%, 520px);
-      aspect-ratio: 8 / 9;
-      transform-style: preserve-3d;
-      transition: transform 0.04s linear;
-      will-change: transform;
-    }
-
-    .head3d canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      transform: translateZ(0);
-      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.45));
-    }
-
-    .head-back {
-      position: absolute;
-      left: 27%;
-      top: 9%;
-      width: 46%;
-      height: 77%;
-      border-radius: 48% 48% 44% 44%;
-      background:
-        radial-gradient(circle at 50% 30%, #8f8f8f 0, #6b6b6b 42%, #444 72%, #222 100%);
-      transform: translateZ(-55px);
-      filter: blur(3px);
-      opacity: 0.72;
-      box-shadow: 0 40px 60px rgba(0, 0, 0, 0.55);
-      -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 45%, transparent 76%);
-      mask-image: radial-gradient(ellipse at 50% 45%, #000 45%, transparent 76%);
-    }
-
-    .view3d-hint {
-      position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      pointer-events: none;
-      white-space: nowrap;
     }
 
     .status {
@@ -532,6 +465,62 @@
       .left { flex: 0 0 auto; max-width: 100%; max-height: 45%; }
       .categories-scroll { max-height: none; }
       .right { flex: 1 1 auto; }
+    }
+
+    @media (max-width: 700px) {
+      html, body { height: auto; overflow-y: auto; }
+      body { display: block; }
+
+      .shell {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100svh;
+        max-width: none;
+        border-radius: 0;
+        padding: 8px;
+        overflow: visible;
+      }
+
+      .shell-inner { height: auto; }
+      header { align-items: flex-start; }
+      header h1 { font-size: 14px; letter-spacing: 0.04em; }
+      header .subtitle { display: none; }
+      header .badge { font-size: 9px; padding: 2px 6px; }
+      .container { flex-direction: column; gap: 8px; }
+      .left { flex: 0 0 auto; max-width: none; max-height: none; width: 100%; order: 2; }
+      .right {
+        flex: 0 0 auto;
+        width: 100%;
+        order: 1;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .preview-panel {
+        background: radial-gradient(circle at 50% 35%, #a8a8a8 0, #8f8f8f 70%, #7b7b7b 100%);
+        border-color: rgba(160, 160, 160, 0.6);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      .preview-panel .panel-header h2 { color: #10202a; text-shadow: none; }
+      .preview-panel .panel-header span,
+      .preview-panel .status { color: #2f3a40; }
+      .panel { padding: 8px; }
+      .categories-scroll { max-height: none; }
+      .category { padding: 4px 6px; margin-bottom: 4px; }
+      .cat-head { margin-bottom: 2px; }
+
+      button, input, select { touch-action: manipulation; }
+      button.icon { width: 34px; height: 30px; font-size: 16px; }
+      input[type=number] { width: 64px; padding: 5px; font-size: 13px; }
+      input[type=range] { height: 6px; }
+      input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; }
+      input[type=range]::-moz-range-thumb { width: 18px; height: 18px; }
+
+      .actions { position: static; padding-bottom: 2px; }
+      .actions button { padding: 7px 8px; font-size: 10px; }
+      .preview-body { min-height: 38vh; min-height: 38svh; }
+      canvas#faceCanvas { max-height: 38vh; max-height: 38svh; max-width: 100%; }
+      .status { font-size: 10px; }
     }
   </style>
 </head>
@@ -575,7 +564,6 @@
             <div class="actions">
               <button id="randomFaceBtn" type="button">Случайное лицо</button>
               <button id="resetBtn" class="ghost" type="button">Сброс</button>
-              <button id="view3dBtn" class="ghost" type="button">3D</button>
               <button id="downloadBtn" type="button">Скачать PNG</button>
             </div>
             <div class="file-hint" id="fileHint" hidden>
@@ -593,13 +581,6 @@
             </div>
             <div class="preview-body">
               <canvas id="faceCanvas" width="800" height="900"></canvas>
-              <div class="scene3d" id="scene3d" hidden>
-                <div class="head3d" id="head3d">
-                  <div class="head-back"></div>
-                  <canvas id="face3dCanvas" width="800" height="900"></canvas>
-                </div>
-                <div class="view3d-hint">Потяните мышью • двойной клик — сброс</div>
-              </div>
               <div class="loading" id="loading">Загрузка…</div>
             </div>
             <div class="status">
@@ -632,11 +613,6 @@
   const sourceGroup = document.getElementById("sourceGroup");
   const sourceSelect = document.getElementById("sourceSelect");
   const fileHint = document.getElementById("fileHint");
-  const scene3d = document.getElementById("scene3d");
-  const head3d = document.getElementById("head3d");
-  const face3dCanvas = document.getElementById("face3dCanvas");
-  const face3dCtx = face3dCanvas.getContext("2d");
-  const view3dBtn = document.getElementById("view3dBtn");
 
   if (!DATA || !DATA.categories) {
     statusLine.textContent = "Не найден assets/parts/manifest.js — запустите tools/build_kit.py";
@@ -669,9 +645,6 @@
     offsets: {},    // key -> {x, y}
     scales: {},     // key -> number
     lock: false,    // keep all features from the same variant position
-    view3d: false,
-    rotX: 0,
-    rotY: 0,
   };
 
   // gender -> key -> [{ x, y, src, source }]
@@ -769,10 +742,10 @@
   }
 
   function drawBackground() {
-    const g = ctx.createRadialGradient(W * 0.5, H * 0.32, 40, W * 0.5, H * 0.55, H * 0.75);
-    g.addColorStop(0, "#1a2142");
-    g.addColorStop(0.55, "#0b1024");
-    g.addColorStop(1, "#050712");
+    const g = ctx.createRadialGradient(W * 0.5, H * 0.34, 60, W * 0.5, H * 0.58, H * 0.78);
+    g.addColorStop(0, "#a8a8a8");
+    g.addColorStop(0.6, "#949494");
+    g.addColorStop(1, "#7c7c7c");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
@@ -788,35 +761,6 @@
       w,
       h,
     };
-  }
-
-  function render3dScene(layers, baseImg, fillImg) {
-    if (!state.view3d) return;
-    const c = face3dCtx;
-    c.clearRect(0, 0, W, H);
-    c.globalCompositeOperation = "source-over";
-    c.drawImage(baseImg, 0, 0, W, H);
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = "high";
-
-    for (const layer of layers) {
-      const t = layerTransform(layer.img, layer.item, layer.key);
-      if (fillImg) {
-        underCtx.clearRect(0, 0, W, H);
-        underCtx.globalCompositeOperation = "source-over";
-        underCtx.drawImage(layer.img, t.x, t.y, t.w, t.h);
-        underCtx.globalCompositeOperation = "source-in";
-        underCtx.drawImage(fillImg, 0, 0, W, H);
-        underCtx.globalCompositeOperation = "destination-out";
-        underCtx.drawImage(baseImg, 0, 0, W, H);
-        underCtx.globalCompositeOperation = "source-over";
-        c.globalCompositeOperation = "source-over";
-        c.drawImage(underCanvas, 0, 0);
-      }
-      c.globalCompositeOperation = "multiply";
-      c.drawImage(layer.img, t.x, t.y, t.w, t.h);
-    }
-    c.globalCompositeOperation = "source-over";
   }
 
   async function render() {
@@ -876,7 +820,6 @@
         ctx.drawImage(layer.img, t.x, t.y, t.w, t.h);
       }
       ctx.globalCompositeOperation = "source-over";
-      render3dScene(layers, baseImg, fillImg);
 
       const ms = Math.max(0, performance.now() - started);
       renderTimeEl.textContent = `${ms.toFixed(0)} мс`;
@@ -1150,54 +1093,6 @@
         setAllToPosition(position);
         scheduleRender();
       }
-    });
-
-    const applyRotation = () => {
-      head3d.style.transform = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg)`;
-      const back = head3d.querySelector(".head-back");
-      if (back) {
-        const amount = Math.min(1, (Math.abs(state.rotX) + Math.abs(state.rotY)) / 18);
-        back.style.opacity = (0.75 * amount).toFixed(2);
-      }
-    };
-    applyRotation();
-
-    view3dBtn.addEventListener("click", () => {
-      state.view3d = !state.view3d;
-      scene3d.hidden = !state.view3d;
-      canvas.hidden = state.view3d;
-      view3dBtn.textContent = state.view3d ? "2D" : "3D";
-      view3dBtn.title = state.view3d ? "Вернуться к плоскому виду" : "2.5D-просмотр";
-      scheduleRender();
-    });
-
-    let drag3d = null;
-    head3d.addEventListener("pointerdown", event => {
-      drag3d = {
-        x: event.clientX,
-        y: event.clientY,
-        rx: state.rotX,
-        ry: state.rotY,
-      };
-      head3d.setPointerCapture(event.pointerId);
-    });
-    head3d.addEventListener("pointermove", event => {
-      if (!drag3d) return;
-      state.rotY = Math.max(-28, Math.min(28, drag3d.ry + (event.clientX - drag3d.x) * 0.28));
-      state.rotX = Math.max(-14, Math.min(14, drag3d.rx - (event.clientY - drag3d.y) * 0.20));
-      applyRotation();
-    });
-    const endDrag = event => {
-      if (!drag3d) return;
-      drag3d = null;
-      try { head3d.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
-    };
-    head3d.addEventListener("pointerup", endDrag);
-    head3d.addEventListener("pointercancel", endDrag);
-    head3d.addEventListener("dblclick", () => {
-      state.rotX = 0;
-      state.rotY = 0;
-      applyRotation();
     });
 
     document.getElementById("randomFaceBtn").addEventListener("click", randomFace);
