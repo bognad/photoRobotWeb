@@ -35,6 +35,101 @@
   const pixels = new Uint32Array(frame.data.buffer);
   const zbuf = new Float32Array(W * H);
   const image = { data: null, width: 0, height: 0, ready: false };
+  const tone = [165, 165, 165];
+  // Маска лица = альфа базового слоя. Композит накладывается только на кожу,
+  // без волос и фона.
+  const mask = { data: null, alpha: null, width: 200, height: 225, ready: false };
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = mask.width;
+  maskCanvas.height = mask.height;
+  const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+
+  function blurAlpha(src, w, h, radius) {
+    const out = new Float32Array(src.length);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        let count = 0;
+        for (let dy = -radius; dy <= radius; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -radius; dx <= radius; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            sum += src[yy * w + xx];
+            count++;
+          }
+        }
+        out[y * w + x] = sum / count;
+      }
+    }
+    return out;
+  }
+
+  function buildMask() {
+    const base = window.PhotoRobot2D && window.PhotoRobot2D.baseImage
+      ? window.PhotoRobot2D.baseImage(state.gender)
+      : null;
+    if (!base) {
+      mask.ready = false;
+      return;
+    }
+    maskCtx.clearRect(0, 0, mask.width, mask.height);
+    maskCtx.drawImage(base, 0, 0, mask.width, mask.height);
+    try {
+      const data = maskCtx.getImageData(0, 0, mask.width, mask.height).data;
+      const alpha = new Float32Array(mask.width * mask.height);
+      for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3] / 255;
+      // Два прохода box blur: мягкая граница лица без зависимости от canvas filter.
+      const once = blurAlpha(alpha, mask.width, mask.height, 3);
+      mask.alpha = blurAlpha(once, mask.width, mask.height, 3);
+      mask.ready = true;
+    } catch (error) {
+      mask.ready = false;
+    }
+  }
+
+  function sampleMask(tx, ty) {
+    const w = mask.width;
+    const h = mask.height;
+    const x = Math.max(0, Math.min(w - 1.001, tx * (w / 800)));
+    const y = Math.max(0, Math.min(h - 1.001, ty * (h / 900)));
+    const x0 = x | 0;
+    const y0 = y | 0;
+    const fx = x - x0;
+    const fy = y - y0;
+    const a = mask.alpha;
+    const a00 = a[y0 * w + x0];
+    const a10 = a[y0 * w + x0 + 1];
+    const a01 = a[(y0 + 1) * w + x0];
+    const a11 = a[(y0 + 1) * w + x0 + 1];
+    return (a00 * (1 - fx) + a10 * fx) * (1 - fy) + (a01 * (1 - fx) + a11 * fx) * fy;
+  }
+
+  function sampleTone() {
+    // Средний тон кожи композита (лоб и щёки) — чтобы проекция совпадала
+    // с базовым тоном головы и граница овала не читалась.
+    const points = [[400, 370], [330, 520], [470, 520]];
+    const sum = [0, 0, 0];
+    let count = 0;
+    for (const [cx, cy] of points) {
+      for (let y = cy - 8; y <= cy + 8; y += 4) {
+        for (let x = cx - 8; x <= cx + 8; x += 4) {
+          const i = (y * 800 + x) * 4;
+          if (image.data[i] < 40) continue;
+          sum[0] += image.data[i];
+          sum[1] += image.data[i + 1];
+          sum[2] += image.data[i + 2];
+          count++;
+        }
+      }
+    }
+    if (count) {
+      tone[0] = sum[0] / count;
+      tone[1] = sum[1] / count;
+      tone[2] = sum[2] / count;
+    }
+  }
 
   function decodeBase64(b64, Type) {
     const binary = atob(b64);
@@ -79,9 +174,8 @@
   const sx = new Float32Array(vcount);
   const sy = new Float32Array(vcount);
   const invZ = new Float32Array(vcount);
-  const rx = new Float32Array(vcount);
-  const ry = new Float32Array(vcount);
-  const rz = new Float32Array(vcount);
+  const lxv = new Float32Array(vcount);
+  const lyv = new Float32Array(vcount);
   const rn = new Float32Array(vcount * 3);
 
   // Фотографическая текстура скана (UV), грузится из data URL.
@@ -137,6 +231,7 @@
     state.texId = textureId();
     const checked = document.querySelector('input[name="gender"]:checked');
     state.gender = checked ? checked.value : "M";
+    buildMask();
     const src = document.getElementById("faceCanvas");
     if (!src) return;
     const off = document.createElement("canvas");
@@ -151,6 +246,7 @@
       image.height = 900;
       image.ready = true;
       state.texFailed = false;
+      sampleTone();
     } catch (error) {
       image.ready = false;
       state.texFailed = true;
@@ -212,9 +308,10 @@
       const y1 = y * cp - z1 * sp;
       const z2 = y * sp + z1 * cp;
 
-      rx[v] = x1;
-      ry[v] = y1;
-      rz[v] = z2;
+      // Локальные (не повёрнутые) координаты: по ним композит «приклеен»
+      // к лицу и поворачивается вместе с головой, а не едет за камерой.
+      lxv[v] = x;
+      lyv[v] = y;
 
       const depth = CAM_DIST - z2;
       const inv = 1 / depth;
@@ -240,9 +337,9 @@
     state.stats = stats;
 
     const skin = SKIN[state.gender] || SKIN.M;
-    const tintR = skin[0] / 180;
-    const tintG = skin[1] / 180;
-    const tintB = skin[2] / 180;
+    const tintR = skin[0] / Math.max(45, tone[0]);
+    const tintG = skin[1] / Math.max(45, tone[1]);
+    const tintB = skin[2] / Math.max(45, tone[2]);
     const light = LIGHT;
     const data = image.data;
     const useTexture = image.ready && data;
@@ -269,8 +366,8 @@
 
       const invArea = 1 / area;
       const w0 = invZ[a], w1 = invZ[b], w2 = invZ[c];
-      const p0x = rx[a] * w0, p1x = rx[b] * w1, p2x = rx[c] * w2;
-      const p0y = ry[a] * w0, p1y = ry[b] * w1, p2y = ry[c] * w2;
+      const p0x = lxv[a] * w0, p1x = lxv[b] * w1, p2x = lxv[c] * w2;
+      const p0y = lyv[a] * w0, p1y = lyv[b] * w1, p2y = lyv[c] * w2;
       const n0x = rn[a * 3] * w0, n1x = rn[b * 3] * w1, n2x = rn[c * 3] * w2;
       const n0y = rn[a * 3 + 1] * w0, n1y = rn[b * 3 + 1] * w1, n2y = rn[c * 3 + 1] * w2;
       const n0z = rn[a * 3 + 2] * w0, n1z = rn[b * 3 + 2] * w1, n2z = rn[c * 3 + 2] * w2;
@@ -308,7 +405,7 @@
 
           const diff = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
           const rim = Math.max(0, 1 - Math.abs(nz)) ** 2;
-          const shade = state.flat ? 1 : 0.80 + 0.26 * diff + 0.05 * rim;
+          const shade = 0.94 + 0.10 * diff + 0.04 * rim;
 
           let r;
           let g;
@@ -323,9 +420,9 @@
             const ex = (tx - 400) / 248;
             const ey = (ty - 458) / 300;
             const e = ex * ex + ey * ey;
-            const oval = e <= 0.94 ? 1 : e >= 1.22 ? 0 : (1.22 - e) / 0.28;
-            const front = nz <= 0.12 ? 0 : nz >= 0.40 ? 1 : (nz - 0.12) / 0.28;
-            weight = oval * front;
+            const oval = e <= 0.90 ? 1 : e >= 1.26 ? 0 : (1.26 - e) / 0.36;
+            const front = nz <= -0.18 ? 0 : nz >= 0.08 ? 1 : (nz + 0.18) / 0.26;
+            weight = (mask.ready ? sampleMask(tx, ty) : oval) * front;
             if (weight > 0) {
               sample(tx, ty);
               // Композит ч/б: подкрашиваем под тон кожи и накладываем
@@ -445,7 +542,6 @@
     close,
     refresh: () => { grabTexture(false); requestRender(); },
     stats: () => state.stats || null,
-    setFlat: v => { state.flat = Boolean(v); requestRender(); },
   };
 
   if (document.readyState === "loading") {

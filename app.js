@@ -61,6 +61,7 @@
 
   window.PhotoRobot2D = {
     renderId: () => renderId,
+    baseImage: (gender) => baseCache[gender] || null,
     onRender: (fn) => {
       renderListeners.add(fn);
       return () => renderListeners.delete(fn);
