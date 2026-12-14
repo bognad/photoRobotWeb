@@ -562,7 +562,7 @@
     set("p-y", Math.round(photo.y));
     set("p-s", photo.scale.toFixed(2));
     set("p-r", Math.round(photo.rot));
-    set("p-o", (photo.opacity ?? 0.5).toFixed(2));
+    set("p-o", (photo.opacity ?? 0).toFixed(2));
     set("p-f", state.featureStrength.toFixed(2));
   }
 
@@ -571,14 +571,14 @@
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      state.photo = { img, x: 0, y: 0, scale: photoFitScale(img), rot: 0, opacity: 0.5 };
+      state.photo = { img, x: 0, y: 0, scale: photoFitScale(img), rot: 0, opacity: 0 };
       state.featureStrength = 1;
       photoControls.hidden = false;
       photoClearBtn.hidden = false;
       photoEyeBtn.hidden = false;
       photoName.textContent = file.name;
       photoName.title = file.name;
-      photoTip.textContent = "Фото-подсказка: тяните мышью, колесо — масштаб.";
+      photoTip.textContent = "Фото-подсказка: включите «Прозрачность», чтобы увидеть его поверх лица.";
       syncPhotoInputs();
       scheduleRender();
       URL.revokeObjectURL(url);
@@ -607,7 +607,10 @@
 
   function beginEyePick() {
     if (!state.photo) return;
-    eyePick = { points: [] };
+    eyePick = { points: [], opacity: state.photo.opacity };
+    state.photo.opacity = 0.6;
+    syncPhotoInputs();
+    scheduleRender();
     canvas.style.cursor = "crosshair";
     photoTip.textContent = "Кликните по центру левого глаза.";
   }
@@ -699,10 +702,14 @@
         const cy = (event.clientY - rect.top) * (H / rect.height);
         eyePick.points.push(canvasToImage(cx, cy));
         if (eyePick.points.length === 2) {
-          applyEyeAlignment(eyePick.points[0], eyePick.points[1]);
+          const left = eyePick.points[0];
+          const right = eyePick.points[1];
+          const restore = eyePick.opacity;
           eyePick = null;
+          state.photo.opacity = restore;
+          applyEyeAlignment(left, right);
           canvas.style.cursor = "";
-          photoTip.textContent = "Тяните фото мышью, колесо — масштаб.";
+          photoTip.textContent = "Фото-подсказка: ползунок «Прозрачность» показывает его поверх лица.";
         } else {
           photoTip.textContent = "Теперь правый глаз.";
         }
