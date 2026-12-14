@@ -263,7 +263,7 @@
     }
 
     .photo-controls[hidden] { display: none; }
-    .photo-controls .controls-row label.small { width: 56px; }
+    .photo-controls .controls-row label.small { width: 80px; }
 
     .photo-tip {
       font-size: 10px;
@@ -740,6 +740,11 @@
                   <input type="number" class="p-r" min="-30" max="30" step="1" value="0">
                 </div>
                 <div class="controls-row">
+                  <label class="small">Прозрачность</label>
+                  <input type="range" class="p-o" min="0" max="1" step="0.05" value="0.5">
+                  <input type="number" class="p-o" min="0" max="1" step="0.05" value="0.5">
+                </div>
+                <div class="controls-row">
                   <label class="small">Черты</label>
                   <input type="range" class="p-f" min="0" max="1" step="0.05" value="1">
                   <input type="number" class="p-f" min="0" max="1" step="0.05" value="1">
@@ -748,7 +753,8 @@
                   <input type="checkbox" id="guidesToggle">
                   Направляющие
                 </label>
-                <div class="photo-tip" id="photoTip">Тяните фото мышью, колесо — масштаб.</div>              </div>
+                <div class="photo-tip" id="photoTip">Тяните фото мышью, колесо — масштаб.</div>
+              </div>
             </div>
 
             <label class="lock-row">

@@ -74,7 +74,7 @@
   window.PhotoRobot2D = {
     renderId: () => renderId,
     baseImage: (gender) => baseCache[gender] || null,
-    renderClean: () => render({ guides: false }),
+    renderClean: () => render({ guides: false, photo: false }),
     restore: () => { if (state.guides) render(); },
     onRender: (fn) => {
       renderListeners.add(fn);
@@ -174,18 +174,18 @@
     ctx.fillRect(0, 0, W, H);
   }
 
-  function drawPhoto() {
+  function drawPhoto(opacity) {
     const photo = state.photo;
     if (!photo) return;
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "#0e1220";
-    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
     ctx.save();
     ctx.translate(W * 0.5 + photo.x, H * 0.5 + photo.y);
     ctx.rotate((photo.rot * Math.PI) / 180);
     ctx.scale(photo.scale, photo.scale);
     ctx.drawImage(photo.img, -photo.img.width / 2, -photo.img.height / 2);
     ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   function drawGuides() {
@@ -256,13 +256,9 @@
       const layers = (await Promise.all(jobs)).filter(Boolean);
       if (token !== renderToken) return;
 
-      if (state.photo) {
-        drawPhoto();
-      } else {
-        drawBackground();
-        ctx.globalCompositeOperation = "source-over";
-        ctx.drawImage(baseImg, 0, 0, W, H);
-      }
+      drawBackground();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(baseImg, 0, 0, W, H);
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
@@ -272,11 +268,10 @@
 
       // Every residual may extend past the skin silhouette (hair does by
       // design, imported faces can too).  Paint the base skin into the layer
-      // alpha first, so multiply never darkens the page background.  Over a
-      // photo the substrate is not needed: the photo already fills the frame.
+      // alpha first, so multiply never darkens the page background.
       for (const layer of layers) {
         const t = layerTransform(layer.img, layer.item, layer.key);
-        if (fillImg && !state.photo) {
+        if (fillImg) {
           underCtx.clearRect(0, 0, W, H);
           underCtx.globalCompositeOperation = "source-over";
           underCtx.drawImage(layer.img, t.x, t.y, t.w, t.h);
@@ -294,6 +289,11 @@
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
 
+      // Фото — подсказка поверх готового лица, в экспорт не попадает.
+      if (state.photo && options.photo !== false) {
+        drawPhoto(state.photo.opacity);
+      }
+
       renderId += 1;
       for (const listener of renderListeners) listener();
 
@@ -302,10 +302,9 @@
 
       const ms = Math.max(0, performance.now() - started);
       renderTimeEl.textContent = `${ms.toFixed(0)} мс`;
-      const sourceLabel = state.photo
-        ? "Фото"
-        : SOURCES.find(source => source.id === state.source)?.label || "Комплект";
-      statusLine.textContent = `${gender === "M" ? "Мужчина" : "Женщина"} • ${sourceLabel} • ${CATEGORY_LIST.length} слоёв`;
+      const sourceLabel = SOURCES.find(source => source.id === state.source)?.label || "Комплект";
+      const photoSuffix = state.photo ? " • фото-подсказка" : "";
+      statusLine.textContent = `${gender === "M" ? "Мужчина" : "Женщина"} • ${sourceLabel} • ${CATEGORY_LIST.length} слоёв${photoSuffix}`;
       statusLine.className = "ok";
     } catch (error) {
       console.error(error);
@@ -563,6 +562,7 @@
     set("p-y", Math.round(photo.y));
     set("p-s", photo.scale.toFixed(2));
     set("p-r", Math.round(photo.rot));
+    set("p-o", (photo.opacity ?? 0.5).toFixed(2));
     set("p-f", state.featureStrength.toFixed(2));
   }
 
@@ -571,14 +571,14 @@
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      state.photo = { img, x: 0, y: 0, scale: photoFitScale(img), rot: 0 };
-      state.featureStrength = 0.85;
+      state.photo = { img, x: 0, y: 0, scale: photoFitScale(img), rot: 0, opacity: 0.5 };
+      state.featureStrength = 1;
       photoControls.hidden = false;
       photoClearBtn.hidden = false;
       photoEyeBtn.hidden = false;
       photoName.textContent = file.name;
       photoName.title = file.name;
-      photoTip.textContent = "Тяните фото мышью, колесо — масштаб.";
+      photoTip.textContent = "Фото-подсказка: тяните мышью, колесо — масштаб.";
       syncPhotoInputs();
       scheduleRender();
       URL.revokeObjectURL(url);
@@ -667,6 +667,7 @@
       else if (target.classList.contains("p-y")) state.photo.y = clamp(value, -450, 450);
       else if (target.classList.contains("p-s")) state.photo.scale = clamp(value, 0.2, 3);
       else if (target.classList.contains("p-r")) state.photo.rot = clamp(value, -30, 30);
+      else if (target.classList.contains("p-o")) state.photo.opacity = clamp(value, 0, 1);
       else if (target.classList.contains("p-f")) state.featureStrength = clamp(value, 0, 1);
       else return;
       syncPhotoInputs();
@@ -774,7 +775,7 @@
     document.getElementById("randomFaceBtn").addEventListener("click", randomFace);
     document.getElementById("resetBtn").addEventListener("click", resetFace);
     document.getElementById("downloadBtn").addEventListener("click", async () => {
-      await render({ guides: false });
+      await render({ guides: false, photo: false });
       try {
         const a = document.createElement("a");
         a.href = canvas.toDataURL("image/png");
