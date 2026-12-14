@@ -475,11 +475,16 @@
     requestAnimationFrame(() => { if (state.dirty) render(); });
   }
 
-  function open() {
+  async function open() {
     state.open = true;
     modal.hidden = false;
     document.body.classList.add("modal-open");
+    // Снимаем направляющие на время захвата текстуры.
+    if (window.PhotoRobot2D && window.PhotoRobot2D.renderClean) {
+      await window.PhotoRobot2D.renderClean();
+    }
     grabTexture(true);
+    if (window.PhotoRobot2D && window.PhotoRobot2D.restore) window.PhotoRobot2D.restore();
     state.yaw = 0;
     state.pitch = 0;
     requestRender();

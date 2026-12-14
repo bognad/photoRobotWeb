@@ -14,6 +14,15 @@
   const sourceGroup = document.getElementById("sourceGroup");
   const sourceSelect = document.getElementById("sourceSelect");
   const fileHint = document.getElementById("fileHint");
+  const photoInput = document.getElementById("photoInput");
+  const photoBtn = document.getElementById("photoBtn");
+  const photoClearBtn = document.getElementById("photoClearBtn");
+  const photoControls = document.getElementById("photoControls");
+  const photoName = document.getElementById("photoName");
+  const photoEyeBtn = document.getElementById("photoEyeBtn");
+  const photoTip = document.getElementById("photoTip");
+  const guidesToggle = document.getElementById("guidesToggle");
+  const previewBody = document.querySelector(".preview-body");
 
   if (!DATA || !DATA.categories) {
     statusLine.textContent = "Не найден assets/parts/manifest.js — запустите tools/build_kit.py";
@@ -44,6 +53,9 @@
     offsets: {},    // key -> {x, y}
     scales: {},     // key -> number
     lock: false,    // keep all features from the same variant position
+    photo: null,    // { img, x, y, scale, rot }
+    guides: false,
+    featureStrength: 1,
   };
 
   // gender -> key -> [{ x, y, src, source }]
@@ -62,6 +74,8 @@
   window.PhotoRobot2D = {
     renderId: () => renderId,
     baseImage: (gender) => baseCache[gender] || null,
+    renderClean: () => render({ guides: false }),
+    restore: () => { if (state.guides) render(); },
     onRender: (fn) => {
       renderListeners.add(fn);
       return () => renderListeners.delete(fn);
@@ -160,6 +174,46 @@
     ctx.fillRect(0, 0, W, H);
   }
 
+  function drawPhoto() {
+    const photo = state.photo;
+    if (!photo) return;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#0e1220";
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W * 0.5 + photo.x, H * 0.5 + photo.y);
+    ctx.rotate((photo.rot * Math.PI) / 180);
+    ctx.scale(photo.scale, photo.scale);
+    ctx.drawImage(photo.img, -photo.img.width / 2, -photo.img.height / 2);
+    ctx.restore();
+  }
+
+  function drawGuides() {
+    ctx.save();
+    ctx.strokeStyle = "rgba(0, 245, 255, 0.6)";
+    ctx.fillStyle = "rgba(0, 245, 255, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([9, 9]);
+    ctx.beginPath();
+    ctx.ellipse(CX, CY + 10, 230, 285, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, CY - 4);
+    ctx.lineTo(W, CY - 4);
+    ctx.moveTo(0, CY + 48);
+    ctx.lineTo(W, CY + 48);
+    ctx.moveTo(0, CY + 166);
+    ctx.lineTo(W, CY + 166);
+    ctx.moveTo(CX, 0);
+    ctx.lineTo(CX, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const dx of [-72, 72]) {
+      ctx.beginPath();
+      ctx.arc(CX + dx, CY - 4, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function layerTransform(img, item, key) {
     const off = state.offsets[key];
     const scale = state.scales[key];
@@ -173,7 +227,7 @@
     };
   }
 
-  async function render() {
+  async function render(options = {}) {
     const token = ++renderToken;
     const gender = state.gender;
     const started = performance.now();
@@ -202,19 +256,27 @@
       const layers = (await Promise.all(jobs)).filter(Boolean);
       if (token !== renderToken) return;
 
-      drawBackground();
-      ctx.globalCompositeOperation = "source-over";
-      ctx.drawImage(baseImg, 0, 0, W, H);
+      if (state.photo) {
+        drawPhoto();
+      } else {
+        drawBackground();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(baseImg, 0, 0, W, H);
+      }
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
 
+      const strength = state.featureStrength;
+      ctx.globalAlpha = strength;
+
       // Every residual may extend past the skin silhouette (hair does by
       // design, imported faces can too).  Paint the base skin into the layer
-      // alpha first, so multiply never darkens the page background.
+      // alpha first, so multiply never darkens the page background.  Over a
+      // photo the substrate is not needed: the photo already fills the frame.
       for (const layer of layers) {
         const t = layerTransform(layer.img, layer.item, layer.key);
-        if (fillImg) {
+        if (fillImg && !state.photo) {
           underCtx.clearRect(0, 0, W, H);
           underCtx.globalCompositeOperation = "source-over";
           underCtx.drawImage(layer.img, t.x, t.y, t.w, t.h);
@@ -230,13 +292,19 @@
         ctx.drawImage(layer.img, t.x, t.y, t.w, t.h);
       }
       ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
 
       renderId += 1;
       for (const listener of renderListeners) listener();
 
+      // Guides are drawn after listeners: the 3D texture grab must not get them.
+      if (state.guides && options.guides !== false) drawGuides();
+
       const ms = Math.max(0, performance.now() - started);
       renderTimeEl.textContent = `${ms.toFixed(0)} мс`;
-      const sourceLabel = SOURCES.find(source => source.id === state.source)?.label || "Комплект";
+      const sourceLabel = state.photo
+        ? "Фото"
+        : SOURCES.find(source => source.id === state.source)?.label || "Комплект";
       statusLine.textContent = `${gender === "M" ? "Мужчина" : "Женщина"} • ${sourceLabel} • ${CATEGORY_LIST.length} слоёв`;
       statusLine.className = "ok";
     } catch (error) {
@@ -479,6 +547,200 @@
     sourceSelect.addEventListener("change", () => applySource(sourceSelect.value));
   }
 
+  function photoFitScale(img) {
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    return Math.min(W / width, H / height);
+  }
+
+  function syncPhotoInputs() {
+    const photo = state.photo;
+    if (!photo) return;
+    const set = (cls, value) => {
+      photoControls.querySelectorAll(`.${cls}`).forEach(el => { el.value = value; });
+    };
+    set("p-x", Math.round(photo.x));
+    set("p-y", Math.round(photo.y));
+    set("p-s", photo.scale.toFixed(2));
+    set("p-r", Math.round(photo.rot));
+    set("p-f", state.featureStrength.toFixed(2));
+  }
+
+  function loadPhotoFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      state.photo = { img, x: 0, y: 0, scale: photoFitScale(img), rot: 0 };
+      state.featureStrength = 0.85;
+      photoControls.hidden = false;
+      photoClearBtn.hidden = false;
+      photoEyeBtn.hidden = false;
+      photoName.textContent = file.name;
+      photoName.title = file.name;
+      photoTip.textContent = "Тяните фото мышью, колесо — масштаб.";
+      syncPhotoInputs();
+      scheduleRender();
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      photoName.textContent = "не удалось открыть";
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
+  let eyePick = null;
+
+  function canvasToImage(cx, cy) {
+    const photo = state.photo;
+    const rad = (-photo.rot * Math.PI) / 180;
+    const dx = cx - (W * 0.5 + photo.x);
+    const dy = cy - (H * 0.5 + photo.y);
+    const rx = Math.cos(rad) * dx - Math.sin(rad) * dy;
+    const ry = Math.sin(rad) * dx + Math.cos(rad) * dy;
+    return {
+      x: photo.img.naturalWidth / 2 + rx / photo.scale,
+      y: photo.img.naturalHeight / 2 + ry / photo.scale,
+    };
+  }
+
+  function beginEyePick() {
+    if (!state.photo) return;
+    eyePick = { points: [] };
+    canvas.style.cursor = "crosshair";
+    photoTip.textContent = "Кликните по центру левого глаза.";
+  }
+
+  function applyEyeAlignment(left, right) {
+    const photo = state.photo;
+    const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
+    const dx = right.x - left.x;
+    const dy = right.y - left.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    const scale = clamp(144 / distance, 0.2, 3);
+    const rot = clamp((-Math.atan2(dy, dx) * 180) / Math.PI, -30, 30);
+    const midX = (left.x + right.x) / 2;
+    const midY = (left.y + right.y) / 2;
+    const rad = (rot * Math.PI) / 180;
+    const vx = (midX - photo.img.naturalWidth / 2) * scale;
+    const vy = (midY - photo.img.naturalHeight / 2) * scale;
+    const rx = Math.cos(rad) * vx - Math.sin(rad) * vy;
+    const ry = Math.sin(rad) * vx + Math.cos(rad) * vy;
+    photo.scale = scale;
+    photo.rot = rot;
+    photo.x = CX - W * 0.5 - rx;
+    photo.y = CY - 4 - H * 0.5 - ry;
+    syncPhotoInputs();
+    scheduleRender();
+  }
+
+  function bindPhoto() {
+    const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
+
+    photoBtn.addEventListener("click", () => photoInput.click());
+    photoInput.addEventListener("change", () => {
+      loadPhotoFile(photoInput.files && photoInput.files[0]);
+      photoInput.value = "";
+    });
+    photoClearBtn.addEventListener("click", () => {
+      state.photo = null;
+      state.featureStrength = 1;
+      photoControls.hidden = true;
+      photoClearBtn.hidden = true;
+      photoEyeBtn.hidden = true;
+      eyePick = null;
+      canvas.style.cursor = "";
+      photoName.textContent = "не выбрано";
+      photoName.title = "";
+      scheduleRender();
+    });
+
+    photoEyeBtn.addEventListener("click", beginEyePick);
+
+    photoControls.addEventListener("input", event => {
+      const target = event.target;
+      if (!state.photo) return;
+      const value = Number(target.value);
+      if (!Number.isFinite(value)) return;
+      if (target.classList.contains("p-x")) state.photo.x = clamp(value, -450, 450);
+      else if (target.classList.contains("p-y")) state.photo.y = clamp(value, -450, 450);
+      else if (target.classList.contains("p-s")) state.photo.scale = clamp(value, 0.2, 3);
+      else if (target.classList.contains("p-r")) state.photo.rot = clamp(value, -30, 30);
+      else if (target.classList.contains("p-f")) state.featureStrength = clamp(value, 0, 1);
+      else return;
+      syncPhotoInputs();
+      scheduleRender();
+    });
+
+    guidesToggle.addEventListener("change", () => {
+      state.guides = guidesToggle.checked;
+      scheduleRender();
+    });
+
+    previewBody.addEventListener("dragover", event => {
+      event.preventDefault();
+      previewBody.classList.add("drop");
+    });
+    previewBody.addEventListener("dragleave", () => previewBody.classList.remove("drop"));
+    previewBody.addEventListener("drop", event => {
+      event.preventDefault();
+      previewBody.classList.remove("drop");
+      loadPhotoFile(event.dataTransfer.files && event.dataTransfer.files[0]);
+    });
+
+    let drag = null;
+    canvas.addEventListener("pointerdown", event => {
+      if (!state.photo) return;
+      if (eyePick) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = (event.clientX - rect.left) * (W / rect.width);
+        const cy = (event.clientY - rect.top) * (H / rect.height);
+        eyePick.points.push(canvasToImage(cx, cy));
+        if (eyePick.points.length === 2) {
+          applyEyeAlignment(eyePick.points[0], eyePick.points[1]);
+          eyePick = null;
+          canvas.style.cursor = "";
+          photoTip.textContent = "Тяните фото мышью, колесо — масштаб.";
+        } else {
+          photoTip.textContent = "Теперь правый глаз.";
+        }
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      drag = {
+        x: event.clientX,
+        y: event.clientY,
+        px: state.photo.x,
+        py: state.photo.y,
+        k: W / rect.width,
+      };
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (!drag) return;
+      state.photo.x = drag.px + (event.clientX - drag.x) * drag.k;
+      state.photo.y = drag.py + (event.clientY - drag.y) * drag.k;
+      syncPhotoInputs();
+      scheduleRender();
+    });
+    const endDrag = event => {
+      if (!drag) return;
+      drag = null;
+      try { canvas.releasePointerCapture(event.pointerId); } catch (_) { /* ignore */ }
+    };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("wheel", event => {
+      if (!state.photo) return;
+      event.preventDefault();
+      const k = Math.exp(-event.deltaY * 0.0012);
+      state.photo.scale = clamp(state.photo.scale * k, 0.2, 3);
+      syncPhotoInputs();
+      scheduleRender();
+    }, { passive: false });
+  }
+
   function init() {
     rebuildItems();
     const defaults = firstSelection("M");
@@ -493,6 +755,7 @@
     updateAllCategoryUi();
     updateTotals();
     initSourceSelect();
+    bindPhoto();
 
     document.querySelectorAll('input[name="gender"]').forEach(radio => {
       radio.addEventListener("change", () => applyGender(radio.value));
@@ -511,7 +774,7 @@
     document.getElementById("randomFaceBtn").addEventListener("click", randomFace);
     document.getElementById("resetBtn").addEventListener("click", resetFace);
     document.getElementById("downloadBtn").addEventListener("click", async () => {
-      await render();
+      await render({ guides: false });
       try {
         const a = document.createElement("a");
         a.href = canvas.toDataURL("image/png");
@@ -522,6 +785,8 @@
       } catch (error) {
         console.error(error);
         fileHint.hidden = false;
+      } finally {
+        if (state.guides) render();
       }
     });
 

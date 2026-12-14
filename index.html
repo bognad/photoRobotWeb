@@ -219,6 +219,63 @@
 
     .lock-row input[type=checkbox] { accent-color: var(--accent); }
 
+    .photo-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-panel-alt);
+    }
+
+    .photo-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .photo-head strong {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .photo-head span {
+      font-size: 10px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .photo-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .photo-actions button { flex: 1 1 auto; padding: 5px 8px; font-size: 10px; }
+
+    .photo-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .photo-controls[hidden] { display: none; }
+    .photo-controls .controls-row label.small { width: 56px; }
+
+    .photo-tip {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .preview-body.drop {
+      outline: 2px dashed rgba(0, 245, 255, 0.7);
+      outline-offset: -8px;
+    }
+
 
     .categories-scroll {
       overflow-y: auto;
@@ -648,6 +705,50 @@
             <div class="source-group" id="sourceGroup" hidden>
               <strong>База</strong>
               <select id="sourceSelect"></select>
+            </div>
+
+            <div class="photo-group">
+              <div class="photo-head">
+                <strong>Фото</strong>
+                <span id="photoName">не выбрано</span>
+              </div>
+              <div class="photo-actions">
+                <button id="photoBtn" type="button" class="ghost">Загрузить</button>
+                <button id="photoEyeBtn" type="button" class="ghost" hidden>По глазам</button>
+                <button id="photoClearBtn" type="button" class="ghost" hidden>Без фото</button>
+              </div>
+              <input id="photoInput" type="file" accept="image/*" hidden>
+              <div class="photo-controls" id="photoControls" hidden>
+                <div class="controls-row">
+                  <label class="small">X</label>
+                  <input type="range" class="p-x" min="-450" max="450" step="1" value="0">
+                  <input type="number" class="p-x" min="-450" max="450" step="1" value="0">
+                </div>
+                <div class="controls-row">
+                  <label class="small">Y</label>
+                  <input type="range" class="p-y" min="-450" max="450" step="1" value="0">
+                  <input type="number" class="p-y" min="-450" max="450" step="1" value="0">
+                </div>
+                <div class="controls-row">
+                  <label class="small">Масштаб</label>
+                  <input type="range" class="p-s" min="0.2" max="3" step="0.01" value="1">
+                  <input type="number" class="p-s" min="0.2" max="3" step="0.01" value="1">
+                </div>
+                <div class="controls-row">
+                  <label class="small">Поворот</label>
+                  <input type="range" class="p-r" min="-30" max="30" step="1" value="0">
+                  <input type="number" class="p-r" min="-30" max="30" step="1" value="0">
+                </div>
+                <div class="controls-row">
+                  <label class="small">Черты</label>
+                  <input type="range" class="p-f" min="0" max="1" step="0.05" value="1">
+                  <input type="number" class="p-f" min="0" max="1" step="0.05" value="1">
+                </div>
+                <label class="lock-row">
+                  <input type="checkbox" id="guidesToggle">
+                  Направляющие
+                </label>
+                <div class="photo-tip" id="photoTip">Тяните фото мышью, колесо — масштаб.</div>              </div>
             </div>
 
             <label class="lock-row">
