@@ -56,6 +56,16 @@
   underCanvas.height = H;
   const underCtx = underCanvas.getContext("2d");
   let renderToken = 0;
+  let renderId = 0;
+  const renderListeners = new Set();
+
+  window.PhotoRobot2D = {
+    renderId: () => renderId,
+    onRender: (fn) => {
+      renderListeners.add(fn);
+      return () => renderListeners.delete(fn);
+    },
+  };
 
   function activeSources() {
     if (state.source === "kit") return SOURCES.filter(source => source.id === "kit");
@@ -219,6 +229,9 @@
         ctx.drawImage(layer.img, t.x, t.y, t.w, t.h);
       }
       ctx.globalCompositeOperation = "source-over";
+
+      renderId += 1;
+      for (const listener of renderListeners) listener();
 
       const ms = Math.max(0, performance.now() - started);
       renderTimeEl.textContent = `${ms.toFixed(0)} мс`;

@@ -26,6 +26,9 @@ KIT_MANIFEST = os.path.join(ROOT, "assets", "parts", "manifest.js")
 CELEBA_MANIFEST = os.path.join(ROOT, "assets", "parts_celeba", "manifest.js")
 INDEX = os.path.join(ROOT, "index.html")
 APP = os.path.join(ROOT, "app.js")
+HEAD3D = os.path.join(ROOT, "head3d.js")
+HEAD_MESH = os.path.join(ROOT, "assets", "head", "head_mesh.js")
+HEAD_SKIN = os.path.join(ROOT, "assets", "head", "head_skin.js")
 OUT = os.path.join(ROOT, "photorobot.html")
 
 
@@ -65,8 +68,6 @@ class Encoder:
 def embed_manifest(manifest: dict, encoder: Encoder, limit: int = 0) -> dict:
     for gender in ("M", "F"):
         for category in manifest.get("categories", []):
-            if category.get("key") == "chin":
-                continue
             group = category.get("groups", {}).get(gender)
             if not group:
                 continue
@@ -120,6 +121,9 @@ def main() -> None:
 
     html = open(INDEX, encoding="utf-8").read()
     app = open(APP, encoding="utf-8").read()
+    head3d = open(HEAD3D, encoding="utf-8").read()
+    head_mesh = open(HEAD_MESH, encoding="utf-8").read()
+    head_skin = open(HEAD_SKIN, encoding="utf-8").read() if os.path.exists(HEAD_SKIN) else ""
 
     payload = ["<script>window.PHOTOROBOT_STANDALONE = true;</script>"]
     payload.append("<script>window.PHOTOROBOT_DATA = " +
@@ -127,12 +131,19 @@ def main() -> None:
     if celeba:
         payload.append("<script>window.PHOTOROBOT_CELEBA = " +
                        json.dumps(celeba, ensure_ascii=False, separators=(",", ":")) + ";</script>")
+    payload.append("<script>\n" + head_mesh + "\n</script>")
+    if head_skin:
+        payload.append("<script>\n" + head_skin + "\n</script>")
     payload.append("<script>\n" + app + "\n</script>")
+    payload.append("<script>\n" + head3d + "\n</script>")
 
     old_scripts = (
         '  <script src="assets/parts/manifest.js"></script>\n'
         '  <script src="assets/parts_celeba/manifest.js"></script>\n'
-        '  <script src="app.js"></script>'
+        '  <script src="assets/head/head_mesh.js"></script>\n'
+        '  <script src="assets/head/head_skin.js"></script>\n'
+        '  <script src="app.js"></script>\n'
+        '  <script src="head3d.js"></script>'
     )
     if old_scripts not in html:
         raise SystemExit("script block not found in index.html")
