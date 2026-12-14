@@ -28,9 +28,7 @@
   canvas.width = W;
   canvas.height = H;
 
-  const CATEGORY_LIST = DATA.categories
-    .filter(cat => cat.key !== "chin")
-    .map(cat => ({ key: cat.key, label: cat.label }));
+  const CATEGORY_LIST = DATA.categories.map(cat => ({ key: cat.key, label: cat.label }));
   const CATEGORY_KEYS = CATEGORY_LIST.map(cat => cat.key);
   const CATEGORY_LABELS = new Map(CATEGORY_LIST.map(cat => [cat.key, cat.label]));
 
@@ -143,10 +141,10 @@
   }
 
   function drawBackground() {
-    const g = ctx.createRadialGradient(W * 0.5, H * 0.34, 60, W * 0.5, H * 0.58, H * 0.78);
-    g.addColorStop(0, "#a8a8a8");
-    g.addColorStop(0.6, "#949494");
-    g.addColorStop(1, "#7c7c7c");
+    const g = ctx.createRadialGradient(W * 0.5, H * 0.32, 40, W * 0.5, H * 0.55, H * 0.75);
+    g.addColorStop(0, "#1a2142");
+    g.addColorStop(0.55, "#0b1024");
+    g.addColorStop(1, "#050712");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }

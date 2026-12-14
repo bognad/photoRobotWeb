@@ -54,7 +54,7 @@ CATEGORIES = [
 GENDER_RU = {"M": "М", "F": "Ж"}
 
 SIGMA = {"hair": 80, "brow": 22, "eyes": 22, "nose": 60, "mouth": 32, "chin": 80}
-STRENGTH = {"hair": 1.0, "brow": 1.0, "eyes": 1.0, "nose": 0.90, "mouth": 1.0, "chin": 0.35}
+STRENGTH = {"hair": 1.0, "brow": 1.0, "eyes": 1.0, "nose": 0.90, "mouth": 1.0, "chin": 1.0}
 GAMMA = {"hair": 1.0, "brow": 0.85, "eyes": 0.80, "nose": 0.90, "mouth": 0.85, "chin": 1.0}
 
 
@@ -117,7 +117,7 @@ def category_mask(key: str) -> np.ndarray:
     elif key == "mouth":
         mask = ellipse_mask(CX, CY + 166, 82, 42)
     elif key == "chin":
-        mask = ellipse_mask(CX, CY + 180, 150, 105)
+        return np.ones((H, W), np.float32)
     else:
         return np.ones((H, W), np.float32)
     return cv2.GaussianBlur(mask, (0, 0), 12)
