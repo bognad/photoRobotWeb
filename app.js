@@ -271,7 +271,7 @@
       // alpha first, so multiply never darkens the page background.
       for (const layer of layers) {
         const t = layerTransform(layer.img, layer.item, layer.key);
-        if (fillImg) {
+        if (fillImg && layer.key === "hair") {
           underCtx.clearRect(0, 0, W, H);
           underCtx.globalCompositeOperation = "source-over";
           underCtx.drawImage(layer.img, t.x, t.y, t.w, t.h);
@@ -279,6 +279,10 @@
           underCtx.drawImage(fillImg, 0, 0, W, H);
           underCtx.globalCompositeOperation = "destination-out";
           underCtx.drawImage(baseImg, 0, 0, W, H);
+          // Тёмная подложка: волосы вне лица не светятся на тёмном фоне.
+          underCtx.globalCompositeOperation = "source-atop";
+          underCtx.fillStyle = "rgba(12, 16, 28, 0.45)";
+          underCtx.fillRect(0, 0, W, H);
           underCtx.globalCompositeOperation = "source-over";
           ctx.globalCompositeOperation = "source-over";
           ctx.drawImage(underCanvas, 0, 0);

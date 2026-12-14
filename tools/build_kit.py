@@ -56,6 +56,8 @@ GENDER_RU = {"M": "М", "F": "Ж"}
 SIGMA = {"hair": 80, "brow": 22, "eyes": 22, "nose": 60, "mouth": 32, "chin": 80}
 STRENGTH = {"hair": 1.0, "brow": 1.0, "eyes": 1.0, "nose": 0.90, "mouth": 1.0, "chin": 1.0}
 GAMMA = {"hair": 1.0, "brow": 0.85, "eyes": 0.80, "nose": 0.90, "mouth": 0.85, "chin": 1.0}
+# How far (px) from a cut-out edge the residual fades back to neutral.
+EDGE_FADE = 16.0
 
 
 def read_data(gender: str, cat_ru: str) -> dict[int, tuple[int, int]]:
@@ -159,26 +161,57 @@ def build_base(gender: str, data: dict[str, dict[int, tuple[int, int]]], sample:
     base = cv2.GaussianBlur(base, (0, 0), 2.0)
     base = np.clip((base - 25.0) * 1.25 + 42.0, 0, 255)
 
+    # Compress the bright forehead hotspot: the median base blows it out and
+    # the face starts to look like a mask with a white patch on the forehead.
+    hi = 188.0
+    base = np.where(base > hi, hi + (base - hi) * 0.45, base)
+    # Broad flattening keeps the face from looking like a plastic mannequin.
+    broad = cv2.GaussianBlur(base, (0, 0), 55)
+    base = base * 0.72 + broad * 0.28
+
     # Gentle vignette so the base does not look like a flat cut-out.
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     nx = (xx - CX) / 240.0
     ny = (yy - CY - 40) / 310.0
     base *= 1.0 - 0.10 * np.clip(nx ** 2 + 0.5 * ny ** 2 - 0.35, 0, 1)
 
-    # A bit of grain keeps the smooth mannequin from looking plastic.
+    # A bit of grain keeps the smooth mannequin from looking plastic; the
+    # low-frequency mottling breaks the uniform clay tone of the cheeks.
     rng = np.random.default_rng(12345)
-    base += rng.normal(0.0, 1.5, (H, W)).astype(np.float32)
+    mottle = rng.normal(0.0, 1.0, (H, W)).astype(np.float32)
+    mottle = cv2.GaussianBlur(mottle, (0, 0), 18)
+    mottle *= 3.2 / (float(np.std(mottle)) + 1e-6)
+    base += mottle + rng.normal(0.0, 1.8, (H, W)).astype(np.float32)
     base = np.clip(base, 0, 255)
 
     # The median lower face carries dark jaw/neck shadows.  Replace it with a
     # cheek-tone field so no grey smudge remains under the chin.
     face_pixels = base[(yy > 360) & (yy < 540) & (base > 70)]
+    cheek = float(np.percentile(face_pixels, 55)) if face_pixels.size else 150.0
     if face_pixels.size:
-        cheek = float(np.percentile(face_pixels, 55))
         lower = cheek * (1.0 - 0.06 * np.clip((yy - 620.0) / 140.0, 0, 1))
         weight = 0.90 * np.clip((yy - 600.0) / 80.0, 0, 1)
         base = base * (1 - weight) + lower * weight
         base = np.clip(base, 0, 255)
+
+    # Remove hair shading from the base: the median keeps grey hair bands,
+    # which show up as a dark ring around the hair layer at the silhouette.
+    hair = np.zeros((H, W), np.float32)
+    hair_indices = sorted(data["hair"])
+    step_h = max(1, len(hair_indices) // 40)
+    for index in hair_indices[::step_h]:
+        patch = load_patch(gender, "ВОЛОСЫ", index)
+        if patch is None:
+            continue
+        x, y = data["hair"][index]
+        px, py = CX + x, CY + y
+        h, w = patch.shape[:2]
+        roi = hair[py:py + h, px:px + w]
+        roi[:] = np.maximum(roi, patch[:, :, 3].astype(np.float32) / 255.0)
+    hair = cv2.GaussianBlur(hair, (0, 0), 12)
+    skin_flat = cheek * (1.0 + 0.05 * np.clip((380.0 - yy) / 260.0, -1.0, 1.0))
+    base = base * (1.0 - 0.85 * hair) + skin_flat * (0.85 * hair)
+    base = np.clip(base, 0, 255)
 
     # Skin silhouette = union of all non-hair patches + forehead.
     skin = np.zeros((H, W), np.float32)
@@ -198,9 +231,16 @@ def build_base(gender: str, data: dict[str, dict[int, tuple[int, int]]], sample:
     skin = cv2.GaussianBlur(skin.astype(np.float32), (0, 0), 4)
     alpha = np.clip(np.maximum(skin, forehead), 0, 1)
     # Keep only the head/face; the neck and shoulders are not part of the
-    # photorobot and leave a grey blob under the jaw.
-    face_oval = ellipse_mask(CX, CY + 10, 230, 285, feather=2)
+    # photorobot and leave a grey blob under the jaw.  A wide feather blends
+    # the silhouette into the background instead of a hard sticker edge.
+    face_oval = ellipse_mask(CX, CY + 10, 232, 290, feather=14)
     alpha = np.minimum(alpha, face_oval)
+
+    # Let the face sink into the dark background: darken the RGB toward the
+    # silhouette so the feathered alpha does not read as a bright glow.
+    edge = np.clip(alpha / 0.92, 0.0, 1.0)
+    base = base * (0.12 + 0.88 * edge ** 1.6)
+    base = np.clip(base, 0, 255)
 
     rgba = np.dstack([base, alpha * 255.0]).astype(np.uint8)
 
@@ -231,13 +271,27 @@ def residualize(gender: str, key: str, cat_ru: str, index: int,
     den = cv2.GaussianBlur(alpha, (0, 0), sigma)
     flat = np.maximum(num / np.maximum(den, 1e-3), 12.0)
 
-    residual = np.clip(gray / flat, 0, 1.6) ** GAMMA[key] * 255.0
+    residual = np.clip(gray / flat, 0, 1.6) ** GAMMA[key]
+
+    # Kit cut-outs have a hard boundary; near it the blur estimate drops and
+    # the residual turns dark, drawing a visible outline around the patch.
+    # Fade the residual to neutral (1.0) toward the edge for all non-hair parts.
+    if key != "hair":
+        inside = (alpha > 0.5).astype(np.uint8)
+        dist = cv2.distanceTransform(inside, cv2.DIST_L2, 5).astype(np.float32)
+        t = np.clip(dist / EDGE_FADE, 0.0, 1.0)
+        t = t * t * (3.0 - 2.0 * t)
+        residual = residual * t + 1.0 * (1.0 - t)
+
+    residual = np.clip(residual, 0, 1.6) * 255.0
 
     # Soft, slightly eroded alpha; remove the original hard edge.
-    # Hair keeps a crisp alpha: a feathered hair edge over the dark background
-    # produces a bright halo.
+    # Hair is trimmed by a couple of pixels to cut the light fringe left by the
+    # original BMP cut-out, then barely feathered.
     if key == "hair":
-        soft = alpha
+        core = cv2.erode((alpha > 0.5).astype(np.uint8), np.ones((3, 3), np.uint8))
+        core = cv2.erode(core, np.ones((3, 3), np.uint8))
+        soft = cv2.GaussianBlur(core.astype(np.float32), (0, 0), 0.8)
     else:
         core = cv2.erode((alpha > 0.5).astype(np.uint8), np.ones((2, 2), np.uint8))
         soft = cv2.GaussianBlur(core.astype(np.float32), (0, 0), 1.0) * alpha
@@ -318,6 +372,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build PhotoRobot residual part library")
     parser.add_argument("--limit", type=int, default=0, help="process only N variants per category (debug)")
     parser.add_argument("--no-base", action="store_true", help="skip base generation")
+    parser.add_argument("--base-only", action="store_true", help="rebuild only the base faces")
     args = parser.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -325,6 +380,16 @@ def main() -> None:
     for key, cat_ru, label in CATEGORIES:
         entry = {"key": key, "label": label, "groups": {}}
         all_categories.append(entry)
+
+    if args.base_only:
+        for gender in ("M", "F"):
+            data = {k: read_data(gender, ru) for k, ru, _ in CATEGORIES}
+            print(f"[{gender}] base ...")
+            base, fill = build_base(gender, data)
+            save_la(base, os.path.join(OUT_DIR, f"base_{gender}.png"))
+            save_l(fill, os.path.join(OUT_DIR, f"base_{gender}_fill.png"))
+        print("done")
+        return
 
     for gender in ("M", "F"):
         data = {k: read_data(gender, ru) for k, ru, _ in CATEGORIES}
